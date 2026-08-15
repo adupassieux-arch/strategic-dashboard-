@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AD International — MDP Strategic Dashboard (Illustrative Case)</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=JetBrains+Mono:wght@300;400;500&display=swap');
+
+  :root {
+    --ink: #0a0a0a;
+    --gold: #c9a84c;
+    --gold-light: #e8cc80;
+    --gold-dim: rgba(201,168,76,0.15);
+    --gold-border: rgba(201,168,76,0.3);
+    --cream: #f5f0e8;
+    --paper: #faf7f2;
+    --charcoal: #1a1a1a;
+    --slate: #2d2d2d;
+    --muted: #6b6560;
+    --green: #2d6a4f;
+    --green-light: #52b788;
+    --red: #8b2635;
+    --red-light: #e06c75;
+    --amber: #b5632a;
+    --amber-light: #e9a44a;
+    --signal-go: #2d6a4f;
+    --signal-wait: #b5632a;
+    --signal-stop: #8b2635;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--ink);
+    color: var(--cream);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grain overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  .header {
+    padding: 32px 40px 24px;
+    border-bottom: 1px solid var(--gold-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    animation: fadeDown 0.8s ease both;
+  }
+
+  .header-left { }
+
+  .firm-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0.3em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .dashboard-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    font-weight: 300;
+    color: var(--cream);
+    letter-spacing: 0.02em;
+    line-height: 1.1;
+  }
+
+  .dashboard-title em {
+    font-style: italic;
+    color: var(--gold-light);
+  }
+
+  .header-right {
+    text-align: right;
+  }
+
+  .ref-tag {
+    font-size: 10px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    line-height: 1.8;
+  }
+
+  .ref-tag span {
+    color: var(--gold);
+  }
+
+  /* Main grid */
+  .main {
+    padding: 28px 40px;
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    grid-template-rows: auto auto auto;
+    gap: 16px;
+    animation: fadeUp 0.9s 0.2s ease both;
+  }
+
+  .card {
+    background: var(--charcoal);
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 2px; height: 100%;
+    background: var(--gold);
+    opacity: 0.4;
+  }
+
+  .card-label {
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+
+  .card-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 36px;
+    font-weight: 300;
+    color: var(--cream);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+
+  .card-value.gold { color: var(--gold-light); }
+  .card-value.green { color: var(--green-light); }
+  .card-value.amber { color: var(--amber-light); }
+
+  .card-sub {
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  /* Decision panel — full width */
+  .decision-panel {
+    grid-column: 1 / -1;
+    background: var(--slate);
+    border: 1px solid var(--gold-border);
+    padding: 24px 28px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .decision-panel::after {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 160px; height: 160px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(201,168,76,0.08) 0%, transparent 70%);
+  }
+
+  .decision-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+  }
+
+  .decision-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px;
+    font-weight: 400;
+    letter-spacing: 0.05em;
+    color: var(--gold-light);
+  }
+
+  .decision-subtitle {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 3px;
+  }
+
+  .mdp-signal {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .signal-dot {
+    width: 12px; height: 12px;
+    border-radius: 50%;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  .signal-dot.go { background: var(--green-light); box-shadow: 0 0 12px rgba(82,183,136,0.5); }
+  .signal-dot.wait { background: var(--amber-light); box-shadow: 0 0 12px rgba(233,164,74,0.5); }
+  .signal-dot.stop { background: var(--red-light); box-shadow: 0 0 12px rgba(224,108,117,0.5); }
+
+  .signal-text {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    font-weight: 600;
+  }
+
+  .signal-text.go { color: var(--green-light); }
+  .signal-text.wait { color: var(--amber-light); }
+  .signal-text.stop { color: var(--red-light); }
+
+  /* State matrix */
+  .state-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .state-item {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 10px 12px;
+  }
+
+  .state-dim {
+    font-size: 8px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+
+  .state-val {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+
+  .state-bar {
+    height: 2px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 1px;
+    overflow: hidden;
+  }
+
+  .state-fill {
+    height: 100%;
+    border-radius: 1px;
+    transition: width 1.5s ease;
+  }
+
+  /* Policy table */
+  .policy-section {
+    grid-column: 1 / 3;
+    background: var(--charcoal);
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 20px 22px;
+  }
+
+  .section-title {
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    color: var(--gold);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .policy-row {
+    display: grid;
+    grid-template-columns: 2fr 1.2fr 0.8fr;
+    gap: 8px;
+    padding: 8px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+    align-items: center;
+  }
+
+  .policy-row:last-child { border-bottom: none; }
+
+  .policy-row.active {
+    background: var(--gold-dim);
+    margin: 0 -8px;
+    padding: 8px;
+    border-bottom: 1px solid var(--gold-border);
+  }
+
+  .pol-state { font-size: 10px; color: var(--cream); }
+  .pol-state .dim { color: var(--muted); font-size: 9px; }
+
+  .pol-action {
+    font-size: 10px;
+    font-weight: 500;
+    padding: 3px 8px;
+    text-align: center;
+    letter-spacing: 0.05em;
+  }
+
+  .pol-action.invest { background: rgba(45,106,79,0.3); color: var(--green-light); }
+  .pol-action.partial { background: rgba(181,99,42,0.3); color: var(--amber-light); }
+  .pol-action.hedge { background: rgba(42,90,140,0.3); color: #7ab8f5; }
+  .pol-action.wait { background: rgba(107,101,96,0.2); color: var(--muted); }
+  .pol-action.exit { background: rgba(139,38,53,0.3); color: var(--red-light); }
+
+  .pol-prob {
+    font-size: 10px;
+    color: var(--muted);
+    text-align: right;
+  }
+
+  /* Financials */
+  .financials-section {
+    background: var(--charcoal);
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 20px 22px;
+  }
+
+  .fin-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 7px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.04);
+  }
+
+  .fin-row:last-child { border-bottom: none; }
+
+  .fin-label { font-size: 10px; color: var(--muted); }
+
+  .fin-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 16px;
+    font-weight: 400;
+    color: var(--cream);
+  }
+
+  .fin-value.highlight { color: var(--gold-light); }
+  .fin-value.green { color: var(--green-light); }
+  .fin-value.amber { color: var(--amber-light); }
+
+  /* Scenario panel */
+  .scenario-section {
+    grid-column: 1 / -1;
+    background: var(--charcoal);
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 20px 22px;
+  }
+
+  .scenarios {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .scenario {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid rgba(255,255,255,0.06);
+    padding: 14px 16px;
+    position: relative;
+  }
+
+  .scenario-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 14px;
+    font-style: italic;
+    margin-bottom: 8px;
+  }
+
+  .scenario-name.bull { color: var(--green-light); }
+  .scenario-name.base { color: var(--gold-light); }
+  .scenario-name.bear { color: var(--red-light); }
+
+  .scenario-prob {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    margin-bottom: 10px;
+  }
+
+  .scenario-detail {
+    font-size: 10px;
+    color: rgba(245,240,232,0.7);
+    line-height: 1.6;
+    margin-bottom: 8px;
+  }
+
+  .scenario-rec {
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 4px 8px;
+    display: inline-block;
+  }
+
+  .scenario-rec.invest { background: rgba(45,106,79,0.25); color: var(--green-light); }
+  .scenario-rec.partial { background: rgba(181,99,42,0.25); color: var(--amber-light); }
+  .scenario-rec.wait { background: rgba(107,101,96,0.15); color: var(--muted); }
+
+  /* Commission waterfall */
+  .waterfall {
+    display: flex;
+    align-items: stretch;
+    gap: 0;
+    margin-top: 16px;
+    height: 48px;
+  }
+
+  .wf-block {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    font-size: 9px;
+    letter-spacing: 0.05em;
+    position: relative;
+  }
+
+  .wf-block.gross { flex: 85; background: rgba(201,168,76,0.12); border: 1px solid var(--gold-border); color: var(--gold-light); }
+  .wf-block.seller-comm { flex: 5; background: rgba(45,106,79,0.2); border: 1px solid rgba(45,106,79,0.3); color: var(--green-light); }
+  .wf-block.buyer-comm { flex: 5; background: rgba(42,90,140,0.2); border: 1px solid rgba(42,90,140,0.3); color: #7ab8f5; }
+  .wf-block.net { flex: 75; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.1); color: var(--cream); }
+
+  .wf-val {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 14px;
+    font-weight: 400;
+  }
+
+  .wf-lbl { color: var(--muted); margin-top: 2px; }
+
+  /* Footer */
+  .footer {
+    padding: 16px 40px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    animation: fadeUp 1s 0.4s ease both;
+  }
+
+  .footer-note {
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 0.08em;
+  }
+
+  .footer-note span { color: var(--gold); }
+
+  /* Ticker */
+  .ticker {
+    display: flex;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .tick-item {
+    font-size: 10px;
+    display: flex;
+    gap: 6px;
+    align-items: baseline;
+  }
+
+  .tick-lbl { color: var(--muted); }
+  .tick-val { color: var(--cream); font-family: 'Cormorant Garamond', serif; font-size: 14px; }
+  .tick-val.up { color: var(--green-light); }
+  .tick-val.down { color: var(--red-light); }
+
+  /* MDP value function viz */
+  .value-bars {
+    display: flex;
+    gap: 4px;
+    align-items: flex-end;
+    height: 60px;
+    margin-top: 12px;
+  }
+
+  .vbar-wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    justify-content: flex-end;
+  }
+
+  .vbar {
+    width: 100%;
+    border-radius: 1px 1px 0 0;
+    transition: height 1.5s ease;
+  }
+
+  .vbar-label {
+    font-size: 7px;
+    color: var(--muted);
+    text-align: center;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .span-2 { grid-column: span 2; }
+
+  /* Animations */
+  @keyframes fadeDown {
+    from { opacity: 0; transform: translateY(-16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.6; transform: scale(0.85); }
+  }
+
+  @keyframes fillBar {
+    from { width: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-left">
+    <div class="firm-name">AD International Consulting</div>
+    <div class="dashboard-title">MDP Strategic Dashboard —<br><em>Light Crude Oil · Oman Origin</em></div>
+  </div>
+  <div class="header-right">
+    <div class="ref-tag">
+      Ref: <span>CASE-STUDY/LCO/2026</span><br>
+      Issued: <span>29 April 2026</span><br>
+      Expires: <span>29 May 2026</span><br>
+      Destination: <span>CIF China</span>
+    </div>
+  </div>
+</div>
+
+<div style="padding:10px 40px; background: rgba(201,168,76,0.08); border-bottom: 1px solid var(--gold-border); font-family:'JetBrains Mono',monospace; font-size:10.5px; letter-spacing:0.04em; color: var(--gold-light); text-align:center;">
+  ÉTUDE DE CAS ILLUSTRATIVE — ANONYMISÉE À DES FINS DE PORTFOLIO · CADRE MÉTHODOLOGIQUE (PROCESSUS DE DÉCISION MARKOVIEN) APPLIQUÉ À UNE STRUCTURATION DE TRANSACTION MATIÈRES PREMIÈRES
+</div>
+
+<div class="main">
+
+  <!-- KPI cards row -->
+  <div class="card">
+    <div class="card-label">Gross Price / BBL</div>
+    <div class="card-value gold">$85.00</div>
+    <div class="card-sub">Seller all-in price · USD</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Net Price / BBL (Buyer)</div>
+    <div class="card-value">$75.00</div>
+    <div class="card-sub">LC payable at sight · UCP 600</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Commission Spread / BBL</div>
+    <div class="card-value amber">$10.00</div>
+    <div class="card-sub">$5 seller-side · $5 buyer-side</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Volume Range</div>
+    <div class="card-value green">150–300</div>
+    <div class="card-sub">Million barrels · Trial: 75M BBL</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Total Commission Exposure</div>
+    <div class="card-value gold">$1.5B</div>
+    <div class="card-sub">At max volume · $10/BBL × 150M</div>
+  </div>
+
+  <div class="card">
+    <div class="card-label">Trial Cargo Value (Net)</div>
+    <div class="card-value">$5.625B</div>
+    <div class="card-sub">75M BBL × $75.00 · First tranche</div>
+  </div>
+
+  <!-- MDP Decision Panel -->
+  <div class="decision-panel">
+    <div class="decision-header">
+      <div>
+        <div class="decision-title">MDP Optimal Policy — Current State</div>
+        <div class="decision-subtitle">Markov Decision Process · Q2 2026 State Assessment</div>
+      </div>
+      <div class="mdp-signal">
+        <div class="signal-dot wait"></div>
+        <div class="signal-text wait">INVEST PARTIAL — TRIAL CARGO</div>
+      </div>
+    </div>
+
+    <div class="state-grid">
+      <div class="state-item">
+        <div class="state-dim">Commodity Price</div>
+        <div class="state-val">Moderate</div>
+        <div class="state-bar"><div class="state-fill" style="width:58%; background: var(--amber-light);"></div></div>
+      </div>
+      <div class="state-item">
+        <div class="state-dim">Macro Cycle</div>
+        <div class="state-val">Plateau</div>
+        <div class="state-bar"><div class="state-fill" style="width:50%; background: var(--gold);"></div></div>
+      </div>
+      <div class="state-item">
+        <div class="state-dim">Geopolitical Risk</div>
+        <div class="state-val">Elevated</div>
+        <div class="state-bar"><div class="state-fill" style="width:70%; background: var(--red-light);"></div></div>
+      </div>
+      <div class="state-item">
+        <div class="state-dim">Transaction Maturity</div>
+        <div class="state-val">Pre-SPA</div>
+        <div class="state-bar"><div class="state-fill" style="width:20%; background: var(--muted);"></div></div>
+      </div>
+      <div class="state-item">
+        <div class="state-dim">Market Liquidity</div>
+        <div class="state-val">Normal</div>
+        <div class="state-bar"><div class="state-fill" style="width:55%; background: var(--green-light);"></div></div>
+      </div>
+    </div>
+
+    <!-- Price waterfall -->
+    <div class="card-label" style="margin-bottom:8px;">Price Structure — Per Barrel Waterfall</div>
+    <div class="waterfall">
+      <div class="wf-block gross">
+        <div class="wf-val">$85</div>
+        <div class="wf-lbl">GROSS</div>
+      </div>
+      <div class="wf-block seller-comm">
+        <div class="wf-val" style="font-size:10px;">−$5</div>
+        <div class="wf-lbl">SEL.</div>
+      </div>
+      <div class="wf-block buyer-comm">
+        <div class="wf-val" style="font-size:10px;">−$5</div>
+        <div class="wf-lbl">BUY.</div>
+      </div>
+      <div class="wf-block net">
+        <div class="wf-val">$75 NET</div>
+        <div class="wf-lbl">BUYER PAYS</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Policy Table -->
+  <div class="policy-section span-2">
+    <div class="section-title">MDP Optimal Policy Table — State × Action Mapping</div>
+    <div class="policy-row" style="opacity:0.5; font-size:9px; color:var(--muted);">
+      <div>STATE</div><div>OPTIMAL ACTION</div><div style="text-align:right;">V*(s)</div>
+    </div>
+    <div class="policy-row active">
+      <div class="pol-state">Price Moderate · Plateau · Elevated Geo<br><span class="dim">↳ Current state — Illustrative case, Q2 2026</span></div>
+      <div class="pol-action partial">PARTIAL · TRIAL</div>
+      <div class="pol-prob">0.72</div>
+    </div>
+    <div class="policy-row">
+      <div class="pol-state">Price High · Expansion · Stable<br><span class="dim">↳ Bullish scenario</span></div>
+      <div class="pol-action invest">INVEST 100%</div>
+      <div class="pol-prob">0.91</div>
+    </div>
+    <div class="policy-row">
+      <div class="pol-state">Price High · Plateau · Tension<br><span class="dim">↳ Geopolitical risk rising</span></div>
+      <div class="pol-action hedge">50% + HEDGE</div>
+      <div class="pol-prob">0.64</div>
+    </div>
+    <div class="policy-row">
+      <div class="pol-state">Price Low · Contraction · Stable<br><span class="dim">↳ Counter-cycle opportunity</span></div>
+      <div class="pol-action invest">INVEST 100%</div>
+      <div class="pol-prob">0.83</div>
+    </div>
+    <div class="policy-row">
+      <div class="pol-state">Price Low · Contraction · Crisis<br><span class="dim">↳ Force majeure risk</span></div>
+      <div class="pol-action wait">WAIT</div>
+      <div class="pol-prob">0.31</div>
+    </div>
+    <div class="policy-row">
+      <div class="pol-state">Any · Any · Sanctions / OFAC Alert<br><span class="dim">↳ Compliance trigger</span></div>
+      <div class="pol-action exit">EXIT / ABORT</div>
+      <div class="pol-prob">0.00</div>
+    </div>
+  </div>
+
+  <!-- Financials -->
+  <div class="financials-section">
+    <div class="section-title">Transaction Financials</div>
+    <div class="fin-row">
+      <div class="fin-label">Incoterm</div>
+      <div class="fin-value">CIF China</div>
+    </div>
+    <div class="fin-row">
+      <div class="fin-label">Payment</div>
+      <div class="fin-value">LC at Sight</div>
+    </div>
+    <div class="fin-row">
+      <div class="fin-label">LC Bank</div>
+      <div class="fin-value" style="font-size:12px;">Tier-1 Chinese banks</div>
+    </div>
+    <div class="fin-row">
+      <div class="fin-label">Advising Bank</div>
+      <div class="fin-value" style="font-size:11px;">Tier-1 international bank</div>
+    </div>
+    <div class="fin-row">
+      <div class="fin-label">Price Reference</div>
+      <div class="fin-value" style="font-size:11px;">DME Oman Platts</div>
+    </div>
+    <div class="fin-row">
+      <div class="fin-label">Trial Cargo Commission</div>
+      <div class="fin-value green">$750M</div>
+    </div>
+    <div class="fin-row">
+      <div class="fin-label">Full Volume Commission</div>
+      <div class="fin-value highlight">$1.5B</div>
+    </div>
+
+    <!-- MDP Value function bars -->
+    <div class="card-label" style="margin-top:14px; margin-bottom:0;">Expected Value V*(s) by Action</div>
+    <div class="value-bars">
+      <div class="vbar-wrap">
+        <div class="vbar" style="height:80%; background: rgba(82,183,136,0.6);"></div>
+        <div class="vbar-label">100%</div>
+      </div>
+      <div class="vbar-wrap">
+        <div class="vbar" style="height:72%; background: rgba(233,164,74,0.7);"></div>
+        <div class="vbar-label">TRIAL</div>
+      </div>
+      <div class="vbar-wrap">
+        <div class="vbar" style="height:55%; background: rgba(122,184,245,0.6);"></div>
+        <div class="vbar-label">HEDGE</div>
+      </div>
+      <div class="vbar-wrap">
+        <div class="vbar" style="height:28%; background: rgba(107,101,96,0.5);"></div>
+        <div class="vbar-label">WAIT</div>
+      </div>
+      <div class="vbar-wrap">
+        <div class="vbar" style="height:8%; background: rgba(224,108,117,0.5);"></div>
+        <div class="vbar-label">EXIT</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scenarios -->
+  <div class="scenario-section">
+    <div class="section-title">MDP Scenario Analysis — State Transitions Q2→Q3 2026</div>
+    <div class="scenarios">
+      <div class="scenario">
+        <div class="scenario-name bull">Bullish — Price Recovery</div>
+        <div class="scenario-prob">Probability: 35% · V*(s) = 0.91</div>
+        <div class="scenario-detail">
+          DME Oman rebounds above $90/BBL. Chinese demand strengthens post-stimulus. Geopolitical tensions stabilize. SGS inspection smooth. LC issued within 5 banking days.
+        </div>
+        <div class="scenario-rec invest">→ Invest 100% · Full 300M BBL</div>
+      </div>
+      <div class="scenario">
+        <div class="scenario-name base">Base — Trial + Monitor</div>
+        <div class="scenario-prob">Probability: 45% · V*(s) = 0.72</div>
+        <div class="scenario-detail">
+          Price holds $75–85 range. Macro plateau continues. Elevated Middle East risk persists. Trial cargo 75M BBL executed. SPA negotiated with price revision clause.
+        </div>
+        <div class="scenario-rec partial">→ Trial Cargo · Scale on confirmation</div>
+      </div>
+      <div class="scenario">
+        <div class="scenario-name bear">Bearish — Delay or Abort</div>
+        <div class="scenario-prob">Probability: 20% · V*(s) = 0.31</div>
+        <div class="scenario-detail">
+          Price drops below $70. Chinese bank refuses LC terms. Compliance flag on counterparty. OFAC/EU sanctions risk on Oman routing. POP not delivered within SPA timeline.
+        </div>
+        <div class="scenario-rec wait">→ Wait · Renegotiate or exit</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<div class="footer">
+  <div class="footer-note">
+    <span>AD International Consulting</span> · Strategic Advisory · MDP Framework · Illustrative case study (anonymized)<br>
+    Model calibrated on DME Oman historical volatility · Transitions estimated Q1 2020–Q1 2026
+  </div>
+  <div class="ticker">
+    <div class="tick-item">
+      <span class="tick-lbl">DME OMAN</span>
+      <span class="tick-val up">$82.40</span>
+    </div>
+    <div class="tick-item">
+      <span class="tick-lbl">BRENT</span>
+      <span class="tick-val up">$84.10</span>
+    </div>
+    <div class="tick-item">
+      <span class="tick-lbl">WTI</span>
+      <span class="tick-val down">$79.85</span>
+    </div>
+    <div class="tick-item">
+      <span class="tick-lbl">USD/CNY</span>
+      <span class="tick-val">7.24</span>
+    </div>
+    <div class="tick-item">
+      <span class="tick-lbl">VALIDITY</span>
+      <span class="tick-val amber" style="color:var(--amber-light);">16 days</span>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
